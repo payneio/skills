@@ -12,10 +12,6 @@ the same directory works in Claude Code, OpenCode, Codex and the rest.
 | `model-the-domain` | Decide what a concept *is* before modelling it |
 | `change-the-model` | Questions to answer before changing a schema |
 
-Skills that live in other people's repos (Anthropic's skill-creator, Microsoft's
-Azure skills) are listed in [EXTERNAL-SKILLS.md](EXTERNAL-SKILLS.md) rather than
-copied here.
-
 ## Installing
 
 Use [`npx skills`](https://github.com/vercel-labs/skills). It installs from a git
@@ -60,5 +56,6 @@ npx skills remove -g -s pitch-deck
 npx skills init my-skill        # creates my-skill/SKILL.md
 ```
 
-Or use Anthropic's skill-creator (see [EXTERNAL-SKILLS.md](EXTERNAL-SKILLS.md)),
-which also tests a skill's triggering and output.
+Or use Anthropic's skill-creator, which also tests a skill's triggering and output:
+`claude plugin install skill-creator@claude-plugins-official` in Claude Code, or
+`npx skills add anthropics/skills -s skill-creator` for other agents.
