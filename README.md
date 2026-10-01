@@ -42,9 +42,10 @@ npx skills remove -g -s pitch-deck
 - **`-a`** picks agents (`-a claude-code -a opencode`, or `'*'`). Without it, the
   tool detects installed agents and asks. Global locations it uses include
   `~/.claude/skills` (Claude Code) and `~/.config/opencode/skills` (OpenCode).
-- **Installs are copies.** The agents' directories link to the tool's own copy,
-  not to this checkout, so after editing a skill here, re-run the `add` command
-  (or `update`) to pick up the change.
+- **Installs are copies.** The agents' directories link to the tool's own copy
+  (`~/.agents/skills/`), not to this checkout, so after editing a skill here, re-run
+  the `add` command to pick up the change. `update` only refreshes installs from a
+  git source — installs from a local path aren't recorded in its lock file.
 - **Amplifier** isn't one of the tool's agents. Its skills bundle loads from the
   standard skill locations; if a skill doesn't show up there, link it into
   `~/.amplifier/skills/`.
