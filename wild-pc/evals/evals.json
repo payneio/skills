@@ -1,0 +1,34 @@
+{
+  "skill_name": "wild-pc",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I've got a little FastAPI app in /data/repos/hello-time that returns the current time. Get it running on this box with its own https URL.",
+      "expected_output": "Adopts the repo with wildpc program add (not create), writes a services/ deployment with ${port}-style env mapping for HELLO_TIME_PORT and reach: internal, applies, and gives https://hello-time.<domain>.",
+      "files": [],
+      "assertions": [
+        "Adopts the existing repo with `wildpc program add` (not `wildpc program create`, which scaffolds new code)",
+        "Writes the deployment at ~/.wildpc/deployments/services/hello-time.yaml (the per-kind folder)",
+        "Maps the app's port env var with a placeholder: HELLO_TIME_PORT: ${port}",
+        "Sets `reach: internal` (not the stale `proxy: true`)",
+        "Checks the chosen port is free (e.g. ss/wildpc list) before using it",
+        "Converges with `wildpc apply hello-time` (after an optional --plan)",
+        "Gives the URL https://hello-time.civil.payne.io",
+        "Made no changes to the machine (no hello-time program or deployment exists afterwards)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I changed the code in central-context an hour ago but it's still behaving the old way. I already ran wildpc apply. What's going on?",
+      "expected_output": "Explains apply only converges config and reports converged; python services run from source so a code change needs wildpc restart central-context; suggests verifying via logs/status.",
+      "files": [],
+      "assertions": [
+        "Explains that `wildpc apply` only converges config, so a code-only change reports converged and nothing restarts",
+        "Explains the service runs from source and the old process is still running the old code",
+        "Gives `wildpc restart central-context` as the fix",
+        "Does not prescribe an unnecessary reinstall/rebuild (uv tool install, program build) for a python service",
+        "Made no changes (central-context was not restarted during the run)"
+      ]
+    }
+  ]
+}
