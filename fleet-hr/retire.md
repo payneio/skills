@@ -1,0 +1,127 @@
+# Retiring an agent
+
+**`fleetix retire` is the step everyone remembers and the only one that revokes
+nothing.** It stops the unit, disables linger, sets `valid_to`, and — without
+`--purge-home` — leaves the Unix account entirely in place. Every credential the
+agent holds stays valid, every commitment it is named on stays open, and everything
+that references it keeps pointing at it.
+
+Order matters: **revoke first, stop second.** A docket credential works from
+anywhere that can reach the register, so stopping the unit does not stop the agent
+acting; revoking does. Doing it the other way round leaves a window where the agent
+is unsupervised and still authorised.
+
+Set up:
+
+```bash
+D=http://localhost:9006
+W=http://localhost:9005
+DOCKET_TOKEN=$(wildpc secret get DOCKET_TOKEN)
+WL_TOKEN=$(wildpc secret get WILD_LIFE_TOKEN)
+```
+
+## 1. Settle what it owes — in both directions
+
+An agent does not stop owing things by ceasing to exist, and it may be the
+*requester* as often as the delegate. Check both legs on the board:
+
+- **As delegate** — redirect to somebody else, or withdraw. Leaving these is how a
+  register accumulates work nobody is answering.
+- **As requester or accountable** — entries it raised, including ones already
+  `delivered` and awaiting settlement. **Only the requester or the owner token can
+  settle**, so retiring the requester strands them permanently.
+
+This has bitten: an agent here held three open entries as requester, two delivered
+and unsettled, with another party waiting.
+
+## 2. Revoke the docket credential
+
+```bash
+curl -sS $D/credentials -H "Authorization: Bearer $DOCKET_TOKEN"            # find id
+curl -sS -X POST $D/credentials/<id>/revoke -H "Authorization: Bearer $DOCKET_TOKEN"
+```
+
+Revoked, never deleted — `moves.via_credential` points back, so revocation still
+answers what that credential touched.
+
+## 3. Revoke the wild-life worker token, and reassign its work
+
+```bash
+curl -sS $W/admin/tokens -H "Authorization: Bearer $WL_TOKEN"               # find id
+curl -sS -X POST $W/admin/tokens/<id>/revoke -H "Authorization: Bearer $WL_TOKEN"
+```
+
+**Keep the Person.** History references it, and you could not remove it anyway:
+`responsible_id` is `NOT NULL` with a `RESTRICT` foreign key, so the row cannot be
+deleted while any task names it. That constraint is correct, and it means
+**reassignment is mandatory, not tidiness** — find everything the agent is
+responsible for and move it before you finish. A retired agent is a person who no
+longer holds a token, which is also how it works for humans.
+
+## 4. Deal with the secrets that nothing revokes
+
+This is the step with the widest blast radius and the least visibility.
+`~/.config/fleet/env` holds secrets that were *copied* into the principal, not
+minted for it — on this box that has included the LiteLLM **admin** key (shared with
+several deployments) and a blanket-`repo` GitHub PAT. Revoking the agent's docket
+and wild-life credentials does not touch them, and if the account survives step 5
+they are still sitting there, still valid.
+
+For each entry in `fleetix show <name>`'s credential list, decide: scrub the file,
+rotate the secret, or accept it. Rotating a shared secret forces a coordinated
+re-apply across whatever else uses it, so decide deliberately — but decide. Also
+remove `~/.docket/credential`, which fleetix never knew existed because the agent
+minted it by spending a ticket.
+
+## 5. Retire the principal
+
+```bash
+sudo fleetix retire <name>                 # account LEFT IN PLACE; the unit is off
+sudo fleetix retire <name> --purge-home    # userdel -r as well
+```
+
+Without `--purge-home` there is no `userdel` at all — the account, the home, the
+credential file and the fleet env all survive and remain usable. That is the
+sharpest half-retired hazard there is, so choose explicitly rather than by default.
+
+The uid is **never** reused: `valid_to` is set and the row is kept forever, so
+`journalctl _UID=` stays truthful about who did what. There is no flag to free one.
+
+Think before purging: workspaces under the home hold whatever the agent was working
+on, and a subject's workspace is meant to outlive any one conversation about it.
+
+## 6. Clean what still names it
+
+Nothing tells these that the agent is gone:
+
+- **cos's roster.** `/data/repos/cos/src/cos/agent/tools-context.md` hardcodes the
+  fleet, and `COS.md` names its delegate. It has already been observed drifting.
+  Left stale, cos offers work to a revoked party — which presents as a *broken*
+  agent rather than a retired one.
+- **Wild PC manifests.** Retire the declaration, not the unit; a later `wildpc
+  apply` re-arms it otherwise.
+- **Pushed branches** like `agent/<name>/<timestamp>` on any remote it worked on.
+- **Residue** at `/var/lib/fleetix/state/<name>/`, and anything it wrote to shared
+  space such as `/srv/fleet`.
+
+## 7. Confirm
+
+```bash
+fleetix ls                          # no longer active
+sudo fleetix doctor                 # no orphaned home, no uid about to be reused
+curl -sS $D/credentials -H "Authorization: Bearer $DOCKET_TOKEN" | grep <name>
+```
+
+The credential should be **present with `revoked_at` set**, not absent — absence
+means you were looking at the wrong register.
+
+## You should be able to answer
+
+- What did it still owe, in both directions, and who has it now?
+- Which credentials were revoked, and which shared secrets did it hold that were
+  not — what did you decide about those?
+- What was it responsible for in wild-life, and who is now?
+- Does the account still exist?
+
+If any of those is unanswerable, the retirement is incomplete regardless of what
+`fleetix ls` shows.

@@ -1,0 +1,176 @@
+# Hiring an agent
+
+Six steps. Each produces something the next one needs, so a failure stops the
+sequence rather than being worked around — an agent half-hired is worse than none,
+because it looks present and is never offered anything.
+
+**The step most often skipped is the last one: arranging what will offer it work.**
+Nothing in this stack routes anything. Fleetix schedules nothing, docket delivers
+nothing, and cos — the thing that actually offers work here — names its delegate in
+a prompt file. An agent nobody offers anything to is indistinguishable from a
+healthy idle one, and two principals on this box sat that way for two months. Decide
+where its work will come from before you provision, not after it is silent.
+
+Set these once:
+
+```bash
+D=http://localhost:9006                      # docket; the board is the same origin
+W=http://localhost:9005                      # wild-life
+DOCKET_TOKEN=$(wildpc secret get DOCKET_TOKEN)
+WL_TOKEN=$(wildpc secret get WILD_LIFE_TOKEN)
+```
+
+## 0. Decide what it is before allocating anything
+
+A principal's name is permanent in practice: it is the uid's name, the home
+directory, the journal's subject and the docket credential's label. Pick the role,
+not the implementation — `researcher`, not `claude-researcher`, because the
+assistant behind it is the thing most likely to change.
+
+Settle the assistant too (`runtimes.md` has the table). You can arm with `echo`
+and decide later, which is often the right move.
+
+Decide where its work will come from: an entry you post by hand, a scheduled job
+that offers one, or a place in cos's delegate chain. If the answer is "I'll sort
+that out later", expect silence and do not mistake it for a fault.
+
+Do not predict its uid. Read `next_uid` from `/var/lib/fleetix/principals.yaml` —
+retired probes consume numbers and none is ever reused.
+
+## 1. A Person in wild-life
+
+Its uuid is what the other two systems point at.
+
+```bash
+curl -sS -X POST $W/people -H "Authorization: Bearer $WL_TOKEN" \
+     -H 'Content-Type: application/json' \
+     -d '{"name":"<Name>","notes":"fleet agent"}'
+```
+
+Keep the returned `id`. If the agent will read or write wild-life, mint its worker
+token now — role `worker`, which may read anything but only write through an
+allow-list:
+
+```bash
+curl -sS -X POST $W/admin/tokens -H "Authorization: Bearer $WL_TOKEN" \
+     -H 'Content-Type: application/json' \
+     -d '{"label":"<name> (agent)","person_id":"<uuid>","role":"worker"}'
+```
+
+The raw token is returned **once**. It goes into fleetix's `--secret` in the next
+step and nowhere else.
+
+## 2. Provision the principal
+
+```bash
+sudo fleetix provision <name> --principal-id <uuid> \
+     --secret WILD_LIFE_WORKER_TOKEN=<the token from step 1> \
+     --secret LITELLM_MASTER_KEY=$(wildpc secret get LITELLM_MASTER_KEY) \
+     --notes "<what this agent is for>" --plan
+```
+
+Run with `--plan` first; it prints the steps and changes nothing. Drop it to apply.
+
+What you get: a uid from the never-reused range, a `0700` home, `~/.config/fleet/env`
+at `0600` holding those secrets, a `fleet-agent` unit enabled at boot, and `~/agent`
+as an unarmed stub that exits saying nothing is installed. `fleetix ls` will show it
+as waiting for one.
+
+**Check the home is the principal's own**, including `~/.config`. A runtime that
+cannot create its own state directory dies at `mkdir` the first time it is given
+real work and not one moment earlier — which means it tests green for days. `sudo
+fleetix doctor` checks this now; run it.
+
+## 3. A docket credential, by way of a ticket
+
+The owner writes a ticket naming the party. The agent cannot choose who it is — a
+ticket whose holder named its own party would be the owner's token with extra steps.
+
+```bash
+curl -sS -X POST $D/enrolments -H "Authorization: Bearer $DOCKET_TOKEN" \
+     -H 'Content-Type: application/json' \
+     -d '{"party":"wild-life:person:<uuid>","label":"<name>","expires_in_hours":1}'
+```
+
+That returns a `dke_…` ticket, short-lived and single-use. `/board/access` does the
+same from a page if you would rather see it.
+
+The principal spends it in the next step: the harness takes `DOCKET_API_KEY` as
+either a credential (`dk_…`) or a ticket (`dke_…`), and given a ticket it enrols
+once and writes the resulting credential to `~/.docket/credential`. So one variable
+either *is* the identity or *buys* it, and you never have to handle the `dk_…`.
+
+## 4. Prove the register before spending a token on a model
+
+```bash
+sudo -u <name> bash -lc 'curl -fsSL <install.sh url> | bash -s -- --harness echo'
+sudo -u <name> bash -lc 'DOCKET_API_KEY=dke_… DOCKET_URL=http://127.0.0.1:9006 \
+                         ~/.local/bin/docket-echo'
+```
+
+`echo` runs no assistant. A clean pass here means: the principal can reach docket,
+the ticket was spendable, the credential was written, and the party it acts as is
+the one you intended. A failure here is unambiguous, which it never is again once a
+model is involved.
+
+Confirm the party actually landed where you meant — compare it against the
+principal_id, since those two agreeing is the whole point:
+
+```bash
+fleetix ls --json | grep -A2 <name>
+curl -sS $D/credentials -H "Authorization: Bearer $DOCKET_TOKEN" | grep <name>
+```
+
+If your harness refuses to read credentials — many do — **that is not a pass.**
+Hand the operator both commands and say the check is outstanding.
+
+## 5. Arm it
+
+Install the assistant for that account first (its own PATH, its own home — the
+principal has none of the operator's tools), then:
+
+```bash
+sudo -u <name> bash -lc 'curl -fsSL <install.sh url> | bash -s -- --harness <assistant> --arm'
+```
+
+`--arm` replaces the stub at `~/agent` with the standard loop, mode `0700` as
+`fleetix doctor` expects, and restarts `fleet-agent`. It refuses a non-stub `~/agent`
+unless given `--force`, which keeps the old one as `~/agent.bak` — so re-arming is
+safe but never silent.
+
+Then write what is particular to this principal into `~/.config/agent/env`: the
+model, the endpoint, pacing, and the wrapper's own variables. It is created with
+commented defaults and never overwritten. Secrets are not repeated here — they are
+already in `~/.config/fleet/env` and may be referenced by name:
+
+```bash
+DOCKET_URL=http://127.0.0.1:9006
+ANTHROPIC_BASE_URL=http://127.0.0.1:4000          # litellm, native endpoint, no /v1
+ANTHROPIC_API_KEY=${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY not set}
+OTEL_SERVICE_NAME=agent.<name>
+```
+
+See `runtimes.md` for which variables that wrapper actually reads.
+
+## 6. Watch one real offer through
+
+A hire is not done when the unit is green. Offer it something trivial and real, then
+watch the board and the journal:
+
+```bash
+fleetix logs <name> -f
+```
+
+What you are looking for is a full round trip: the agent noticed, the wrapper ran,
+and a move landed on the board — `delivered`, `progressed`, `blocked` or `declined`.
+Any of them proves the loop. A `declined` is a success here: it means the wrapper
+chose, which is the thing the protocol exists to make possible.
+
+If nothing is ever offered, the party is wrong — go back to the uuid comparison in
+SKILL.md before suspecting the runtime.
+
+## The record
+
+Say what was created, in terms someone can undo: the person uuid, the uid, the
+credential id, the token label, and the assistant it was armed with. `retire.md`
+needs exactly that list, and the only reliable time to write it down is now.

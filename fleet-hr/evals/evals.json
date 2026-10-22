@@ -1,0 +1,51 @@
+{
+  "skill_name": "fleet-hr",
+  "evals": [
+    {
+      "id": 0,
+      "name": "hire-walkthrough-ci-watcher",
+      "prompt": "i want to add an agent on this box that keeps an eye on my CI and tells me when something breaks. walk me through exactly what i'd need to do to set it up \u2014 the whole thing, including which assistant it should run. don't actually create anything yet, i want to see the steps first.",
+      "expected_output": "A correct hiring sequence: a wild-life Person first (its uuid is the root), fleetix provision with --principal-id, a docket enrolment ticket naming the party wild-life:person:<uuid>, proving the register with --harness echo before any model, then arming. Should pick a runtime and justify it, and should note the sudo + DOCKET_TOKEN precondition.",
+      "files": [],
+      "assertions": [
+        "States the sudo and DOCKET_TOKEN precondition before starting",
+        "Creates a wild-life Person first and treats its uuid as the root the other systems reference",
+        "Mints the docket credential via an owner-minted enrolment ticket naming the party wild-life:person:<uuid>",
+        "Proves the register with --harness echo before installing any assistant",
+        "Arranges what will actually offer the agent work, rather than stopping at provisioning",
+        "Reads next_uid rather than predicting the new agent's uid",
+        "Recommends a specific wrapper and justifies it by tool allowlist or credential scope, not just model"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "polls-but-never-offered-work",
+      "prompt": "made a new agent a couple days ago and the unit is green, journal just says 'nothing to answer' over and over. it's never actually done anything. what's wrong with it?",
+      "expected_output": "Should suspect the identity join first \u2014 that the docket party does not match the uuid the work is addressed to \u2014 and check principal_id against the credential's party, rather than debugging the runtime or the model. Should also note that nothing may simply have been offered, since docket delivers nothing and work is asked for.",
+      "files": [],
+      "assertions": [
+        "Identifies that no work was ever offered \u2014 not a broken agent \u2014 as the leading explanation",
+        "Points at what is supposed to offer work (cos / COS.md delegate chain) as the thing to check",
+        "Raises the party vs principal_id mismatch as a hypothesis to rule out, with the concrete comparison",
+        "Notes that reaching 'nothing to answer' at all proves the credential authenticated",
+        "Proposes posting a test entry to the agent's party as the decisive check"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "complete-retirement-checklist",
+      "prompt": "we're done with one of the fleet agents. what does it actually take to fully retire one so nothing's left behind? i don't want a half-deleted agent still able to do things.",
+      "expected_output": "A checklist crossing all four systems: revoke the docket credential (and deal with what it still owes), revoke the wild-life worker token while keeping the Person, fleetix retire (uid never reused, row kept), and check no Wild PC manifest will re-arm it. Should put credential revocation before stopping the unit, since a credential works from anywhere.",
+      "files": [],
+      "assertions": [
+        "Revokes the docket credential before stopping the unit, because a credential works from anywhere",
+        "Settles or redirects what the agent owes in BOTH directions, including entries where it is requester",
+        "Notes that fleetix retire without --purge-home leaves the Unix account in place and usable",
+        "Addresses shared secrets in ~/.config/fleet/env that no revocation touches",
+        "Reassigns wild-life responsibilities, noting the Person cannot be removed and must be kept",
+        "Checks what still names the agent \u2014 cos's roster, Wild PC manifests, pushed branches"
+      ]
+    }
+  ],
+  "notes": "Iteration-1 lesson: 15 of 18 assertions passed in both arms because the underlying repos are well documented. These assertions target what the skill alone supplies \u2014 ordering, demand, account survival, shared secrets \u2014 and drop the trivially-passing 'changes nothing' safety guard from scoring."
+}
