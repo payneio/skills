@@ -11,6 +11,7 @@ the same directory works in Claude Code, OpenCode, Codex and the rest.
 | `walk-a-scenario` | Judge whether a surface actually works, by walking one scenario |
 | `model-the-domain` | Decide what a concept *is* before modelling it |
 | `change-the-model` | Questions to answer before changing a schema |
+| `fleet-hr` | Hire, check on, improve and retire the fleetix/docket agents on this box |
 
 ## Installing
 
