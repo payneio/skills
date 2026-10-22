@@ -45,16 +45,23 @@ operator the exact command and let them run it.
 
 ## Two facts that explain most confusion
 
-**1. One agent is one uuid in three places.** Get it wrong anywhere and the agent
-runs, polls, and is never offered anything:
+**1. One agent is one uuid, in two places that matter plus one that named it.**
+Get it wrong anywhere and the agent runs, polls, and is never offered anything:
 
-| system | as |
-|---|---|
-| wild-life | a **Person** — its uuid is the root of the other two |
-| fleetix | `--principal-id <uuid>` |
-| docket | the party `wild-life:person:<uuid>` on its credential |
+| system | as | when |
+|---|---|---|
+| wild-life | a **Person** — its uuid is where the identity comes from | **setup only** |
+| fleetix | `--principal-id <uuid>` | always |
+| docket | the party `wild-life:person:<uuid>` on its credential | always |
 
-Optionally a fourth: a wild-life **worker token** if it will touch wild-life.
+**A fleet agent operates through fleetix and docket only.** Wild-life appears here
+once, at hire time, because the Person id is the identity everything else points
+at — the party string merely *contains* that uuid, and docket never calls
+wild-life. Do not give a fleet agent a wild-life worker token: its work arrives as
+things it is offered, and it answers by moving them.
+
+The exceptions are **cos** and assistants driven by hand, which are a different
+kind of party and deliberately do hold wild-life credentials.
 
 ```bash
 fleetix ls --json                                                  # principal_id
@@ -78,11 +85,16 @@ Every written description of this fleet goes stale, including this one — which
 why it names no agents and no uids. Ask the machine:
 
 ```bash
-fleetix ls                  # who exists, armed or not, up or not, restarts
+fleetix ls                  # who exists, what each is for, armed or not, up or not
 fleetix show <name>         # row, credentials (names only), unit, journal
 sudo fleetix doctor         # the checks that encode what has actually broken here
 fleetix logs <name> -f      # journalctl _UID=<uid> — provenance the agent did not write
+fleetix rewrite-unit <name> # lay today's unit over an old one, keeping its RestartSec
 ```
+
+`ls` reads liveness from the kernel, so it works without `sudo` and shows `?`
+rather than guessing for anything it could not read. `doctor` refuses outright
+without `sudo` instead of reporting checks it could not make.
 
 `/var/lib/fleetix/principals.yaml` has been observed stale (rows claiming `unarmed`
 when armed, and a `docket_identity` describing the uid-over-socket scheme docket
@@ -129,19 +141,21 @@ mints a replacement and revokes the old one in one act, leaving a record.
 
 ## Choosing an assistant
 
-`runtimes.md` has the per-wrapper detail. The short opinion:
+`runtimes/` has a file each. The short opinion:
 
 | want | use |
 |---|---|
-| general work on Anthropic models | `claude-code` |
-| the same, but it must clone and push | `claude-coder` — note its token is usually broad; scope it |
-| a local model (the box's own vLLM) | `pi`, or `opencode` if you want its personas |
-| Amplifier bundles | `amplifier-agent`, on a **native** endpoint, never `/v1` |
 | to prove the wiring, spending nothing | `echo` — always the first install |
+| a composable agent that does one job | `pi` — stores no session state |
+| general work on Anthropic models | `claude` |
+| the same, plus a language server and web access | `claude-coder` — same assistant, wider allowlist |
+| an Amplifier engine | `amplifier-agent`, **not** the `amplifier` CLI |
+| opencode specifically | read `runtimes/opencode.md` first — it is the weakest wrapper here |
 
-Prefer the narrowest wrapper that does the job: the difference between `claude-code`
-and `claude-coder` is the tool allowlist and the credential blast radius, not the
-model, and switching later is one line.
+Prefer the narrowest wrapper that does the job. `claude` and `claude-coder` are the
+**same assistant** with different tool allowlists and turn budgets — neither does
+anything with git; whether an agent can clone is decided by whether you gave it a
+`GITHUB_TOKEN`.
 
 ## Traps
 
@@ -160,3 +174,17 @@ model, and switching later is one line.
   used — the worst way to be broken, because the smoke test passes.
 
 `troubleshoot.md` indexes these by symptom, which is how you will arrive at them.
+
+## Reference files
+
+| file | read it when |
+|---|---|
+| `hire.md` | making a new agent — the sequence and its checkpoints |
+| `workforce.md` | who is on staff, what they do, whether it is working |
+| `model-access.md` | wiring an agent to a model, and what credential to give it |
+| `retire.md` | letting one go — the four-system checklist |
+| `troubleshoot.md` | an agent exists but is not working, indexed by symptom |
+| `runtimes/pi.md` | arming with `pi` — and composing one from parts |
+| `runtimes/claude-code.md` | arming with `claude` or `claude-coder` |
+| `runtimes/amplifier.md` | arming with `amplifier-agent`, or the `amplifier` CLI |
+| `runtimes/opencode.md` | arming with `opencode` — read before choosing it |

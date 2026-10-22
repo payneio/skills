@@ -44,7 +44,12 @@ curl -sS -X POST $D/credentials/<id>/revoke -H "Authorization: Bearer $DOCKET_TO
 Revoked, never deleted — `moves.via_credential` points back, so revocation still
 answers what that credential touched.
 
-## 3. Revoke the wild-life worker token, and reassign its work
+## 3. Revoke any wild-life token, and reassign its work
+
+A fleet agent should not have one — its daily operation is fleetix and docket only,
+and wild-life was touched once at hire time for the Person uuid. But the three
+principals provisioned before that rule each hold one, so check rather than assume.
+(cos and hand-driven assistants legitimately hold them and are retired differently.)
 
 ```bash
 curl -sS $W/admin/tokens -H "Authorization: Bearer $WL_TOKEN"               # find id
@@ -101,8 +106,10 @@ Nothing tells these that the agent is gone:
 - **Wild PC manifests.** Retire the declaration, not the unit; a later `wildpc
   apply` re-arms it otherwise.
 - **Pushed branches** like `agent/<name>/<timestamp>` on any remote it worked on.
-- **Residue** at `/var/lib/fleetix/state/<name>/`, and anything it wrote to shared
-  space such as `/srv/fleet`.
+- Anything it wrote to shared space such as `/srv/fleet`.
+- `/var/lib/fleetix/state/<name>/last-exit` — leave this one. It is the unit's
+  record of why it last stopped and costs nothing; `fleetix retire` keeps the row
+  for the same reason.
 
 ## 7. Confirm
 
@@ -120,7 +127,7 @@ means you were looking at the wrong register.
 - What did it still owe, in both directions, and who has it now?
 - Which credentials were revoked, and which shared secrets did it hold that were
   not — what did you decide about those?
-- What was it responsible for in wild-life, and who is now?
+- Did it hold a wild-life token it should not have, and is it revoked?
 - Does the account still exist?
 
 If any of those is unanswerable, the retirement is incomplete regardless of what

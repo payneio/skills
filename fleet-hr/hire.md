@@ -15,7 +15,7 @@ Set these once:
 
 ```bash
 D=http://localhost:9006                      # docket; the board is the same origin
-W=http://localhost:9005                      # wild-life
+W=http://localhost:9005                      # wild-life — step 1 only
 DOCKET_TOKEN=$(wildpc secret get DOCKET_TOKEN)
 WL_TOKEN=$(wildpc secret get WILD_LIFE_TOKEN)
 ```
@@ -27,7 +27,7 @@ directory, the journal's subject and the docket credential's label. Pick the rol
 not the implementation — `researcher`, not `claude-researcher`, because the
 assistant behind it is the thing most likely to change.
 
-Settle the assistant too (`runtimes.md` has the table). You can arm with `echo`
+Settle the assistant too (`runtimes/` has a file each; SKILL.md has the table). You can arm with `echo`
 and decide later, which is often the right move.
 
 Decide where its work will come from: an entry you post by hand, a scheduled job
@@ -37,9 +37,10 @@ that out later", expect silence and do not mistake it for a fault.
 Do not predict its uid. Read `next_uid` from `/var/lib/fleetix/principals.yaml` —
 retired probes consume numbers and none is ever reused.
 
-## 1. A Person in wild-life
+## 1. A Person in wild-life — for the identity, and nothing else
 
-Its uuid is what the other two systems point at.
+Its uuid is what the other two systems point at. This is the only step that
+touches wild-life, and the agent itself never will.
 
 ```bash
 curl -sS -X POST $W/people -H "Authorization: Bearer $WL_TOKEN" \
@@ -47,26 +48,22 @@ curl -sS -X POST $W/people -H "Authorization: Bearer $WL_TOKEN" \
      -d '{"name":"<Name>","notes":"fleet agent"}'
 ```
 
-Keep the returned `id`. If the agent will read or write wild-life, mint its worker
-token now — role `worker`, which may read anything but only write through an
-allow-list:
+Keep the returned `id`. That is all you need from wild-life.
 
-```bash
-curl -sS -X POST $W/admin/tokens -H "Authorization: Bearer $WL_TOKEN" \
-     -H 'Content-Type: application/json' \
-     -d '{"label":"<name> (agent)","person_id":"<uuid>","role":"worker"}'
-```
-
-The raw token is returned **once**. It goes into fleetix's `--secret` in the next
-step and nowhere else.
+**Do not mint a wild-life worker token for a fleet agent.** It has no reason to
+read or write a life model: work reaches it as docket entries and it answers by
+moving them, which is the whole point of the register. A token here widens the
+agent's reach for no capability it needs, and becomes one more thing to revoke
+later. `cos` and hand-driven assistants are the exception and are provisioned
+differently.
 
 ## 2. Provision the principal
 
 ```bash
 sudo fleetix provision <name> --principal-id <uuid> \
-     --secret WILD_LIFE_WORKER_TOKEN=<the token from step 1> \
-     --secret LITELLM_MASTER_KEY=$(wildpc secret get LITELLM_MASTER_KEY) \
-     --notes "<what this agent is for>" --plan
+     --description "<one line: what this agent is for — `ls` prints it>" \
+     --secret ANTHROPIC_API_KEY=AGENT_<NAME>_LITELLM_KEY \
+     --notes "<the longer story, if there is one>" --plan
 ```
 
 Run with `--plan` first; it prints the steps and changes nothing. Drop it to apply.
@@ -145,12 +142,12 @@ already in `~/.config/fleet/env` and may be referenced by name:
 
 ```bash
 DOCKET_URL=http://127.0.0.1:9006
-ANTHROPIC_BASE_URL=http://127.0.0.1:4000          # litellm, native endpoint, no /v1
+ANTHROPIC_BASE_URL=https://litellm.civil.payne.io   # native endpoint, no /v1
 ANTHROPIC_API_KEY=${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY not set}
 OTEL_SERVICE_NAME=agent.<name>
 ```
 
-See `runtimes.md` for which variables that wrapper actually reads.
+See `runtimes/<assistant>.md` for which variables that wrapper actually reads.
 
 ## 6. Watch one real offer through
 
