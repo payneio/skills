@@ -94,7 +94,7 @@ where `NAME` is the env var the agent will read and `SECRET` is the Wild PC secr
 to fetch; `--secret FOO` alone means both are `FOO`.
 
 ```bash
-sudo fleetix provision <name> --principal-id <uuid> \
+fleetix provision <name> --principal-id <uuid> \
      --description "what this one is for" \
      --secret ANTHROPIC_API_KEY=AGENT_<NAME>_LITELLM_KEY
 ```

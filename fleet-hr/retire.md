@@ -81,9 +81,12 @@ minted it by spending a ticket.
 ## 5. Retire the principal
 
 ```bash
-sudo fleetix retire <name>                 # account LEFT IN PLACE; the unit is off
-sudo fleetix retire <name> --purge-home    # userdel -r as well
+fleetix retire <name>                 # account LEFT IN PLACE; the unit is off
+fleetix retire <name> --purge-home    # userdel -r as well
 ```
+
+No sudo — it routes to `fleetixd`. The verb retires the *principal*; it revokes
+nothing, which is why the rest of this list exists.
 
 Without `--purge-home` there is no `userdel` at all — the account, the home, the
 credential file and the fleet env all survive and remain usable. That is the

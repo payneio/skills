@@ -30,18 +30,24 @@ and the traps that stay invisible until they bite.
 ## Before anything: can you?
 
 ```bash
-sudo -n true                       # provision/retire/doctor need root
-wildpc secret get DOCKET_TOKEN     # minting a ticket needs the owner token
+id -nG | tr ' ' '\n' | grep -qx fleet-ops && echo "can operate the fleet"
+ls /run/fleetix/fleetixd.sock                 # the privileged half
+wildpc secret get DOCKET_TOKEN                # minting a ticket needs the owner token
 ```
 
-A shell with `no_new_privs` — an agent sandbox, typically — cannot use sudo at all,
-so a fleet principal cannot hire, read another home, or retire anything. That is
-fleetix working, not a misconfiguration.
+**You do not need sudo.** Membership of `fleet-ops` is the authority: it reaches
+every principal's home by ACL, and it opens `fleetixd`'s socket, which does the
+things only root can — creating an account, resolving secrets into the credential
+file, controlling units. A principal's unit sets `NoNewPrivileges`, so sudo could
+never have worked from one anyway; asking the daemon is the path that exists.
 
-**If either check is refused, say so and hand the step back rather than working
-around it.** Harnesses commonly block reading credentials, including the party
-check below. A verification you could not perform is not a verification; give the
-operator the exact command and let them run it.
+Two things are still not yours: **minting a docket enrolment ticket** needs the
+owner token, and **a principal may not operate on itself** — the daemon refuses
+it, so your own changes go through the operator or through cos.
+
+If reading a credential is refused by your harness, say the check is outstanding
+and hand over the exact command. A verification you could not perform is not a
+verification.
 
 ## Two facts that explain most confusion
 
@@ -124,17 +130,24 @@ Two distinctions matter more than the green dot:
 
 ### Improve
 
-`~/.config/agent/env` is the principal's own, read on every start, written once and
-never overwritten — model, endpoint, pacing, per-wrapper variables. Secrets are not
-repeated there; they are in `~/.config/fleet/env` and may be referenced by name.
-
-Changing the assistant means re-arming (`install.sh --harness <other> --arm
---force`, which keeps `~/agent.bak`), then restarting through the principal's own
-manager:
+This is the frequent verb, and it needs no privilege. What an agent *is* lives in
+`/srv/fleet/declared/<name>/` — `principal.toml` and a `home/` tree holding its
+loop, its prompt, its skills, its settings. Edit that, then:
 
 ```bash
-sudo -u <name> XDG_RUNTIME_DIR=/run/user/<uid> systemctl --user restart fleet-agent
+fleetix apply <name> --plan     # exactly what would change in its home
+fleetix apply <name>            # write it, and restart so it takes
 ```
+
+Keep the declared directory in git: then what an agent is has a history, a bad
+prompt is reverted by applying an older commit, and the diff is the review.
+
+You can also write into a home directly — `fleet-ops` reaches it — but prefer the
+declaration, because a change made only in the home is invisible to everyone
+afterwards, including you.
+
+Credentials rotate rather than reappear: docket keeps only a hash, so `rotate`
+mints a replacement and revokes the old one in one act.
 
 Credentials rotate rather than reappear: docket stores only a hash, so `rotate`
 mints a replacement and revokes the old one in one act, leaving a record.

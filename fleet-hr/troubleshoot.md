@@ -106,14 +106,15 @@ saying a delegate has gone quiet, so the sweep exists to notice that. Real offer
 arrive through the stream in about a second. Do not shorten `AGENT_INTERVAL` to
 "make it more responsive": it will not, and it muddies the restart counter.
 
-## "I can't read the agent's home / doctor refuses to run"
+## "I can't read the agent's home"
 
-You are in a shell without `sudo` — often an agent sandbox with `no_new_privs`,
-where sudo cannot work at all. `fleetix ls` degrades to showing less rather than
-something false, and says once on stderr that sudo is unavailable. `doctor` refuses
-outright rather than report checks it could not make, which is the honest behaviour.
+Check your groups: reaching a home needs `fleet-ops`, and **a group joined in this
+session does not apply until the next login**. `id -nG` tells you what this process
+actually has, which is the thing that matters — not `/etc/group`.
 
-Hand the task to the operator. This is the isolation working.
+If you are not in it, hand the task over. A principal is never a member, and
+`doctor` fails if one is: a principal in that group could read every other home,
+and nothing else about the fleet would look different.
 
 ## "The credential stopped working"
 

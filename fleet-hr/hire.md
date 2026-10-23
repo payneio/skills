@@ -60,13 +60,20 @@ differently.
 ## 2. Provision the principal
 
 ```bash
-sudo fleetix provision <name> --principal-id <uuid> \
+fleetix provision <name> --principal-id <uuid> \
      --description "<one line: what this agent is for — `ls` prints it>" \
-     --secret ANTHROPIC_API_KEY=AGENT_<NAME>_LITELLM_KEY \
-     --notes "<the longer story, if there is one>" --plan
+     --secret ANTHROPIC_API_KEY=AGENT_<NAME>_LITELLM_KEY --plan
 ```
 
-Run with `--plan` first; it prints the steps and changes nothing. Drop it to apply.
+Run with `--plan` first; it prints the steps and changes nothing. Drop it to
+apply. No sudo: `fleetix` routes this to `fleetixd`, which does the root half.
+Secrets cross as **names** — the daemon resolves them — so you furnish a
+credentialed principal without ever holding a credential.
+
+Better still, declare it instead and let one command do the whole thing: put
+`principal.toml` and a `home/` tree in `/srv/fleet/declared/<name>/` and run
+`fleetix apply <name>`. That provisions if it is new, writes the files, and
+restarts — and leaves a declaration anyone can read afterwards.
 
 What you get: a uid from the never-reused range, a `0700` home, `~/.config/fleet/env`
 at `0600` holding those secrets, a `fleet-agent` unit enabled at boot, and `~/agent`
