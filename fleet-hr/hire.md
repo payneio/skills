@@ -34,8 +34,21 @@ Decide where its work will come from: an entry you post by hand, a scheduled job
 that offers one, or a place in cos's delegate chain. If the answer is "I'll sort
 that out later", expect silence and do not mistake it for a fault.
 
-Do not predict its uid. Read `next_uid` from `/var/lib/fleetix/principals.yaml` —
-retired probes consume numbers and none is ever reused.
+Do not predict its uid: `fleetix provision --plan` names it (the lowest purged uid
+past its quarantine, else `next_uid`).
+
+**Never provision a principal to try something out.** Each real one takes a uid and
+a subordinate id block, and keeps them until someone purges it. On 2026-12-08 one
+hire made eight principals in eleven minutes (`test`, `financetest`, `finance2`,
+`financecheck`, …) and used up the last free blocks, after which `useradd` failed
+for everyone. `--plan` answers "what would this do" without allocating anything.
+If you truly need a throwaway account, provision it with `--scratch`: retiring it
+purges it and frees its uid at once.
+
+**If a step needs something you don't hold** (`WILD_LIFE_TOKEN` for step 1, the
+LiteLLM master key for a key, `DOCKET_TOKEN` for a ticket), stop there: say which
+steps are done, which remain and the exact commands, and leave the entry for the
+operator. Don't work around it by provisioning, retiring and re-provisioning.
 
 ## 1. A Person in wild-life — for the identity, and nothing else
 
@@ -66,7 +79,8 @@ fleetix provision <name> --principal-id <uuid> \
 ```
 
 Run with `--plan` first; it prints the steps and changes nothing. Drop it to
-apply. No sudo: `fleetix` routes this to `fleetixd`, which does the root half.
+apply, once. Nothing is recorded unless `useradd` succeeds, so a failure here
+costs nothing — read the error rather than retrying under a new name. No sudo: `fleetix` routes this to `fleetixd`, which does the root half.
 Secrets cross as **names** — the daemon resolves them — so you furnish a
 credentialed principal without ever holding a credential.
 

@@ -105,8 +105,8 @@ without `sudo` instead of reporting checks it could not make.
 `/var/lib/fleetix/principals.yaml` has been observed stale (rows claiming `unarmed`
 when armed, and a `docket_identity` describing the uid-over-socket scheme docket
 removed). **Diagnose from `fleetix ls`, not the file.** `next_uid` in that file is
-the one field worth reading directly — never predict the next uid, because retired
-probes consume numbers and the uid is never reused.
+the one field worth reading directly — never predict the next uid; `fleetix
+provision --plan` names it (purged uids come back after a quarantine).
 
 ## The four verbs
 

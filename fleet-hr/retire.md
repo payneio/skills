@@ -92,8 +92,25 @@ Without `--purge-home` there is no `userdel` at all — the account, the home, t
 credential file and the fleet env all survive and remain usable. That is the
 sharpest half-retired hazard there is, so choose explicitly rather than by default.
 
-The uid is **never** reused: `valid_to` is set and the row is kept forever, so
-`journalctl _UID=` stays truthful about who did what. There is no flag to free one.
+The uid stays **held** after retiring: `valid_to` is set, and nothing can be
+given that number until the principal is purged.
+
+## 6. Purge it, when nothing of it should remain
+
+```bash
+fleetix purge <name>                          # refuses if it left files outside its home
+fleetix purge <name> --chown-leftovers payne:fleet-ops   # keep what it made, re-owned
+fleetix purge <name> --delete-leftovers       # or delete it
+```
+
+Purge removes the account, home, crontab, its group, its subordinate id blocks,
+its fleetix state and every ACL entry naming it, rotates the journal, and searches
+the disks for files carrying its ids. Files in scratch space go; files anywhere
+else stop the purge **with nothing changed** and are listed — an agent's output in
+/data may be the work it was for, so look before choosing. When it passes, the
+uid is free after a 30-day quarantine (`--scratch` principals: at once). The row
+stays: `fleetix who <uid> --at <date>` says who held a number on a given day.
+Purging deletes; it's the operator's call, not something to do on your own.
 
 Think before purging: workspaces under the home hold whatever the agent was working
 on, and a subject's workspace is meant to outlive any one conversation about it.
